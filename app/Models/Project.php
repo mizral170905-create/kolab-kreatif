@@ -20,6 +20,8 @@ class Project extends Model
         'deadline' => 'date',
     ];
 
+    protected $appends = ['cover_image_url'];
+
     protected static function booted(): void
     {
         static::creating(function (Project $project) {
@@ -77,5 +79,16 @@ class Project extends Model
     public function getIsFullAttribute(): bool
     {
         return $this->total_accepted >= $this->team_size;
+    }
+
+    public function getCoverImageUrlAttribute(): ?string
+    {
+        if (! $this->cover_image) {
+            return null;
+        }
+
+        return str_starts_with($this->cover_image, 'http://') || str_starts_with($this->cover_image, 'https://')
+            ? $this->cover_image
+            : '/storage/'.$this->cover_image;
     }
 }

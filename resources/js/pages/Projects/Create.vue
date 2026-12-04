@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { ArrowLeft, ImagePlus, Plus, Sparkles, X } from '@lucide/vue';
+import { ArrowLeft, ImagePlus, Plus, Sparkles, Upload, X } from '@lucide/vue';
 import PageBanner from '@/components/site/PageBanner.vue';
 
 defineProps<{ categories: any[] }>();
@@ -17,8 +17,47 @@ const form = ref({
     skillInput: '',
     team_size: 3,
     deadline: '',
-    cover_image: '',
+    cover_image_url: '',
 });
+
+const coverFile = ref<File | null>(null);
+const coverPreview = ref('');
+const coverImageError = ref(false);
+
+const setCoverPreview = (file: File | null) => {
+    if (coverPreview.value.startsWith('blob:'))
+        URL.revokeObjectURL(coverPreview.value);
+    coverFile.value = file;
+    coverPreview.value = file ? URL.createObjectURL(file) : '';
+    coverImageError.value = false;
+};
+
+const onCoverFile = (event: Event) => {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    setCoverPreview(file);
+};
+
+const clearCoverFile = () => {
+    setCoverPreview(null);
+    const input = document.querySelector<HTMLInputElement>('#cover-file');
+    if (input) input.value = '';
+};
+
+watch(
+    () => form.value.cover_image_url,
+    () => {
+        coverImageError.value = false;
+    },
+);
+
+const previewSrc = computed(
+    () => coverPreview.value || form.value.cover_image_url.trim(),
+);
+
+const pinterestPageUrl = computed(() =>
+    /pinterest\.com\/pin\/|pin\.it\//i.test(form.value.cover_image_url.trim()),
+);
 
 const addSkill = () => {
     const value = form.value.skillInput.trim();
@@ -29,15 +68,20 @@ const addSkill = () => {
 };
 
 const submit = () => {
-    router.post('/proyek', {
-        title: form.value.title,
-        description: form.value.description,
-        category_id: form.value.category_id,
-        required_skills: form.value.required_skills,
-        team_size: form.value.team_size,
-        deadline: form.value.deadline || null,
-        cover_image: form.value.cover_image || null,
-    });
+    const data = new FormData();
+    data.append('title', form.value.title);
+    data.append('description', form.value.description);
+    data.append('category_id', String(form.value.category_id));
+    form.value.required_skills.forEach((skill, i) =>
+        data.append(`required_skills[${i}]`, skill),
+    );
+    data.append('team_size', String(form.value.team_size));
+    if (form.value.deadline) data.append('deadline', form.value.deadline);
+    if (coverFile.value) data.append('cover_image', coverFile.value);
+    else if (form.value.cover_image_url.trim())
+        data.append('cover_image_url', form.value.cover_image_url.trim());
+
+    router.post('/proyek', data, { forceFormData: true });
 };
 </script>
 
@@ -220,35 +264,99 @@ const submit = () => {
                     </p>
                 </div>
 
-                <div>
-                    <label class="field-label" for="cover"
-                        >URL Gambar Sampul</label
-                    >
-                    <input
-                        id="cover"
-                        v-model="form.cover_image"
-                        type="url"
-                        class="field-input"
-                        placeholder="https://..."
-                    />
+                <div class="sm:col-span-2">
+                    <label class="field-label">Gambar Sampul</label>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <label
+                            for="cover-file"
+                            class="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-brand-500/30 bg-brand-500/5 px-5 py-6 text-center transition hover:border-brand-400 hover:bg-brand-500/10"
+                        >
+                            <span
+                                class="mb-2 flex size-10 items-center justify-center rounded-xl bg-white text-brand-400 shadow-sm"
+                                ><Upload class="size-4"
+                            /></span>
+                            <p class="text-sm font-semibold text-slate-800">
+                                Unggah dari folder
+                            </p>
+                            <p class="mt-1 text-xs text-slate-500">
+                                PNG, JPG, atau WEBP · maks. 5 MB
+                            </p>
+                            <input
+                                id="cover-file"
+                                type="file"
+                                accept="image/*"
+                                class="hidden"
+                                @change="onCoverFile"
+                            />
+                        </label>
+
+                        <div class="flex flex-col justify-center">
+                            <label class="field-label" for="cover-url"
+                                >Atau URL gambar</label
+                            >
+                            <input
+                                id="cover-url"
+                                v-model="form.cover_image_url"
+                                type="url"
+                                class="field-input"
+                                placeholder="https://contoh.com/gambar.jpg"
+                            />
+                            <p class="mt-2 text-xs text-slate-500">
+                                Isi URL jika gambar sudah di-hosting online.
+                            </p>
+                            <p
+                                v-if="pinterestPageUrl"
+                                class="mt-2 text-xs text-amber-600"
+                            >
+                                Link halaman Pinterest bukan gambar. Klik kanan
+                                gambar → “Copy image address”, atau unduh lalu
+                                unggah dari folder.
+                            </p>
+                        </div>
+                    </div>
                     <p
-                        v-if="errors.cover_image"
+                        v-if="errors.cover_image || errors.cover_image_url"
                         class="mt-1.5 text-xs text-red-600"
                     >
-                        {{ errors.cover_image }}
+                        {{ errors.cover_image || errors.cover_image_url }}
                     </p>
+                    <div
+                        v-if="coverFile"
+                        class="mt-3 inline-flex items-center gap-2 rounded-lg bg-brand-500/10 px-3 py-1.5 text-xs font-semibold text-brand-500"
+                    >
+                        <ImagePlus class="size-3.5" />
+                        <span class="max-w-[240px] truncate">{{
+                            coverFile.name
+                        }}</span>
+                        <button
+                            type="button"
+                            class="text-brand-400 hover:text-red-500"
+                            @click="clearCoverFile"
+                        >
+                            <X class="size-3.5" />
+                        </button>
+                    </div>
                 </div>
             </div>
 
             <div
-                v-if="form.cover_image"
+                v-if="previewSrc && !coverImageError"
                 class="mt-6 overflow-hidden rounded-2xl border border-slate-200"
             >
                 <img
-                    :src="form.cover_image"
+                    :src="previewSrc"
                     alt="Pratinjau sampul"
                     class="h-48 w-full object-cover"
+                    referrerpolicy="no-referrer"
+                    @error="coverImageError = true"
                 />
+            </div>
+            <div
+                v-else-if="previewSrc && coverImageError"
+                class="mt-6 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-6 text-sm text-amber-700"
+            >
+                <ImagePlus class="size-5" /> URL gambar tidak dapat dimuat.
+                Periksa kembali URL atau unggah file dari folder.
             </div>
             <div
                 v-else

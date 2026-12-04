@@ -51,7 +51,7 @@ class ProjectController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
+        $rules = [
             'title' => 'required|string|max:150',
             'description' => 'required|string|min:20',
             'category_id' => 'required|exists:categories,id',
@@ -59,10 +59,42 @@ class ProjectController extends Controller
             'required_skills.*' => 'string|max:50',
             'team_size' => 'required|integer|min:1|max:20',
             'deadline' => 'nullable|date|after:today',
-            'cover_image' => 'nullable|url|max:2048',
-        ]);
+            // Form baru mengirim file di cover_image; form lama mengirim URL di field yang sama.
+            'cover_image' => $request->hasFile('cover_image')
+                ? 'image|max:5120'
+                : 'nullable|url|max:2048',
+            'cover_image_url' => 'nullable|url|max:2048',
+        ];
 
-        $project = $request->user()->projects()->create($validated);
+        $validated = $request->validate($rules);
+
+        $coverUrlField = $request->filled('cover_image_url') ? 'cover_image_url' : 'cover_image';
+        $coverUrl = $request->input($coverUrlField);
+        if (is_string($coverUrl) && preg_match('~pinterest\.com/pin/|pin\.it/~i', $coverUrl)) {
+            return back()->withErrors([
+                $coverUrlField => 'Link halaman Pinterest bukan gambar. Gunakan URL gambar langsung (i.pinimg.com/...jpg) atau unggah file dari folder.',
+            ])->withInput();
+        }
+
+        $coverPath = null;
+        if ($request->hasFile('cover_image')) {
+            $coverPath = $request->file('cover_image')->store('projects/covers', 'public');
+        } elseif ($request->filled('cover_image_url')) {
+            $coverPath = $validated['cover_image_url'];
+        } elseif ($request->filled('cover_image')) {
+            // Kompatibilitas dengan halaman Buat Proyek versi lama.
+            $coverPath = $validated['cover_image'];
+        }
+
+        $project = $request->user()->projects()->create([
+            'title' => $validated['title'],
+            'description' => $validated['description'],
+            'category_id' => $validated['category_id'],
+            'required_skills' => $validated['required_skills'] ?? null,
+            'team_size' => $validated['team_size'],
+            'deadline' => $validated['deadline'] ?? null,
+            'cover_image' => $coverPath,
+        ]);
 
         ProjectMember::create([
             'project_id' => $project->id,

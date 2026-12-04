@@ -89,7 +89,9 @@ const destroy = () => {
                 >
                     <div class="relative h-56 sm:h-72">
                         <img
-                            :src="project.cover_image"
+                            :src="
+                                project.cover_image_url || project.cover_image
+                            "
                             :alt="project.title"
                             class="size-full object-cover"
                         />
@@ -514,7 +516,7 @@ const destroy = () => {
                             class="group flex gap-3"
                         >
                             <img
-                                :src="item.cover_image"
+                                :src="item.cover_image_url || item.cover_image"
                                 :alt="item.title"
                                 class="size-14 shrink-0 rounded-lg object-cover"
                             />

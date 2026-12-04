@@ -140,7 +140,10 @@ const notificationIcon: Record<string, any> = {
                             class="group flex items-center gap-4 rounded-xl border border-slate-200 p-3 transition hover:border-brand-500/30 hover:bg-brand-500/10"
                         >
                             <img
-                                :src="project.cover_image"
+                                :src="
+                                    project.cover_image_url ||
+                                    project.cover_image
+                                "
                                 :alt="project.title"
                                 class="size-14 shrink-0 rounded-xl object-cover"
                             />
