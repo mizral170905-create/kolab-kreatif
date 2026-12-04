@@ -87,11 +87,13 @@ PUBLIC_DISK_DRIVER=s3
 AWS_ACCESS_KEY_ID=...
 AWS_SECRET_ACCESS_KEY=...
 AWS_DEFAULT_REGION=auto
-AWS_BUCKET=kolab-kreatif-media
+AWS_BUCKET=fls-<bucket-id>
 AWS_ENDPOINT=https://<akun>.r2.cloudflarestorage.com
-AWS_URL=https://<bucket-id>.laravel.cloud
+AWS_URL=https://fls-<bucket-id>.laravel.cloud
 AWS_USE_PATH_STYLE_ENDPOINT=true
 ```
+
+`AWS_BUCKET` memakai **ID bucket** (`fls-...`), bukan nama tampilan `kolab-kreatif-media`. Nilainya terlihat di detail bucket di dashboard Cloud.
 
 `config/filesystems.php` akan memakai disk `s3` untuk disk `public` ketika `PUBLIC_DISK_DRIVER=s3`. Semua upload (sampul proyek, gambar karya, avatar) memakai disk `public`, dan URL final dihasilkan lewat `Storage::disk('public')->url($path)` pada model `Project`, `Artwork`, dan `User`. Lokal tetap memakai disk `local` + `php artisan storage:link`, jadi tidak perlu variabel di atas saat development.
 

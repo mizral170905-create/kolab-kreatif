@@ -79,6 +79,12 @@ class ProjectController extends Controller
         $coverPath = null;
         if ($request->hasFile('cover_image')) {
             $coverPath = $request->file('cover_image')->store('projects/covers', 'public');
+
+            if (! $coverPath) {
+                return back()->withErrors([
+                    'cover_image' => 'Gambar sampul gagal disimpan. Silakan coba lagi.',
+                ])->withInput();
+            }
         } elseif ($request->filled('cover_image_url')) {
             $coverPath = $validated['cover_image_url'];
         } elseif ($request->filled('cover_image')) {
