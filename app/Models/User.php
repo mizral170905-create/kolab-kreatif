@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -82,7 +83,7 @@ class User extends Authenticatable implements PasskeyUser
         if ($this->avatar) {
             return str_starts_with($this->avatar, 'http')
                 ? $this->avatar
-                : '/storage/'.$this->avatar;
+                : Storage::disk('public')->url($this->avatar);
         }
 
         return 'https://api.dicebear.com/9.x/notionists/svg?seed='.urlencode($this->name).'&backgroundColor=e9e2ff,b6d8ff,ffd8b6';

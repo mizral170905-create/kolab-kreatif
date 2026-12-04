@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
@@ -89,6 +90,6 @@ class Project extends Model
 
         return str_starts_with($this->cover_image, 'http://') || str_starts_with($this->cover_image, 'https://')
             ? $this->cover_image
-            : '/storage/'.$this->cover_image;
+            : Storage::disk('public')->url($this->cover_image);
     }
 }

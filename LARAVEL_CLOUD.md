@@ -13,7 +13,7 @@ Panduan ini berisi pengaturan yang harus dipilih di dashboard Laravel Cloud untu
 | Region             | **Singapore** (`ap-southeast-1`) — harus sama untuk app dan database.        |
 | Database           | **Laravel Serverless Postgres 18**, nama database `kolabkreatif`.            |
 | Domain             | Otomatis dapat `*.laravel.cloud`; custom domain opsional.                    |
-| Object storage     | Opsional, tapi disarankan agar upload karya/avatar tidak hilang saat deploy. |
+| Object storage     | **Dipakai di produksi** agar upload sampul/karya/avatar tidak hilang saat deploy. |
 
 ## 2. Langkah deploy
 
@@ -34,10 +34,7 @@ Panduan ini berisi pengaturan yang harus dipilih di dashboard Laravel Cloud untu
 Masukkan ini di **Environment Settings → Build Commands**:
 
 ```sh
-composer install --no-dev --prefer-dist --optimize-autoloader
-npm ci --audit false
-npm run build
-php artisan optimize
+composer install --no-dev --prefer-dist --optimize-autoloader && npm ci --audit false && npm run build && php artisan optimize
 ```
 
 `php artisan optimize` aman karena endpoint `.well-known/passkey-endpoints` sudah memakai `WellKnownController`, bukan closure.
@@ -47,8 +44,7 @@ php artisan optimize
 Masukkan ini di **Environment Settings → Deploy Commands**:
 
 ```sh
-php artisan migrate --force
-php artisan kolab:seed-if-empty
+php artisan migrate --force && php artisan storage:link && php artisan kolab:seed-if-empty
 ```
 
 `kolab:seed-if-empty` mengisi data demo hanya jika tabel `users` masih kosong, jadi aman jika deploy diulang.
@@ -82,14 +78,22 @@ Laravel Cloud otomatis mengisi `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABA
 
 ## 6. Upload file
 
-Filesystem Laravel Cloud ephemeral dan di-reset setiap deploy. Untuk menyimpan hasil upload secara permanen:
+Filesystem lokal Laravel Cloud ephemeral dan di-reset setiap deploy, jadi hasil upload tidak boleh disimpan di `storage/app/public` saja. Aplikasi ini sudah memakai bucket **Laravel Object Storage** (Cloudflare R2) publik bernama `kolab-kreatif-media` di region `apac`.
 
-1. Klik **Add bucket** → **Laravel Object Storage**.
-2. Tambahkan dependency di lokal, commit, dan push:
-    ```sh
-    composer require league/flysystem-aws-s3-v3 "^3.0" --with-all-dependencies
-    ```
-3. Laravel Cloud otomatis mengisi `FILESYSTEM_DISK` dan kredensial bucket.
+Variabel yang diperlukan di environment produksi (nilai kredensial ada di dashboard Cloud → Bucket → Keys):
+
+```env
+PUBLIC_DISK_DRIVER=s3
+AWS_ACCESS_KEY_ID=...
+AWS_SECRET_ACCESS_KEY=...
+AWS_DEFAULT_REGION=auto
+AWS_BUCKET=kolab-kreatif-media
+AWS_ENDPOINT=https://<akun>.r2.cloudflarestorage.com
+AWS_URL=https://<bucket-id>.laravel.cloud
+AWS_USE_PATH_STYLE_ENDPOINT=true
+```
+
+`config/filesystems.php` akan memakai disk `s3` untuk disk `public` ketika `PUBLIC_DISK_DRIVER=s3`. Semua upload (sampul proyek, gambar karya, avatar) memakai disk `public`, dan URL final dihasilkan lewat `Storage::disk('public')->url($path)` pada model `Project`, `Artwork`, dan `User`. Lokal tetap memakai disk `local` + `php artisan storage:link`, jadi tidak perlu variabel di atas saat development.
 
 ## 7. Biaya
 

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Facades\Storage;
 
 class Artwork extends Model
 {
@@ -16,6 +17,17 @@ class Artwork extends Model
     protected $casts = [
         'is_featured' => 'boolean',
     ];
+
+    public function getImageAttribute(?string $value): ?string
+    {
+        if (! $value) {
+            return $value;
+        }
+
+        return str_starts_with($value, 'http://') || str_starts_with($value, 'https://')
+            ? $value
+            : Storage::disk('public')->url($value);
+    }
 
     public function user(): BelongsTo
     {
