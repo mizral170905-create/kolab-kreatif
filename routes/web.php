@@ -28,6 +28,7 @@ Route::post('/galeri', [ArtworkController::class, 'store'])->name('artworks.stor
 Route::get('/karya/{artwork}', [ArtworkController::class, 'show'])->name('artworks.show');
 Route::post('/karya/{artwork}/suka', [ArtworkController::class, 'like'])->name('artworks.like')->middleware('auth');
 Route::post('/karya/{artwork}/komentar', [ArtworkController::class, 'comment'])->name('artworks.comment')->middleware('auth');
+Route::delete('/karya/{artwork}', [ArtworkController::class, 'destroy'])->name('artworks.destroy')->middleware('auth');
 
 Route::get('/komunitas', [CommunityController::class, 'index'])->name('community.index');
 Route::post('/komunitas', [CommunityController::class, 'store'])->name('community.store')->middleware('auth');

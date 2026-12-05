@@ -279,7 +279,7 @@ const submit = () => {
                                 Unggah dari folder
                             </p>
                             <p class="mt-1 text-xs text-slate-500">
-                                PNG, JPG, atau WEBP · maks. 5 MB
+                                PNG, JPG, atau WEBP, maks. 5 MB
                             </p>
                             <input
                                 id="cover-file"
@@ -309,8 +309,8 @@ const submit = () => {
                                 class="mt-2 text-xs text-amber-600"
                             >
                                 Link halaman Pinterest bukan gambar. Klik kanan
-                                gambar → “Copy image address”, atau unduh lalu
-                                unggah dari folder.
+                                gambar lalu pilih "Copy image address", atau unduh
+                                lalu unggah dari folder.
                             </p>
                         </div>
                     </div>

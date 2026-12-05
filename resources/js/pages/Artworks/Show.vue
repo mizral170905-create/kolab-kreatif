@@ -10,6 +10,7 @@ import {
     Send,
     Share2,
     Sparkles,
+    Trash2,
 } from '@lucide/vue';
 import ArtworkCard from '@/components/site/ArtworkCard.vue';
 
@@ -25,6 +26,7 @@ const errors = computed(() => page.props.errors || {});
 const comment = ref('');
 const liked = ref(props.likedByMe);
 const likes = ref(props.likesCount);
+const canManage = computed(() => page.props.auth.user?.id === props.artwork.user_id);
 
 const toggleLike = () => {
     if (!page.props.auth.user) {
@@ -63,6 +65,18 @@ const share = () => {
     } else {
         navigator.clipboard?.writeText(window.location.href);
     }
+};
+
+const destroy = () => {
+    if (
+        !confirm(
+            'Yakin ingin menghapus karya ini? Tindakan ini tidak dapat dibatalkan.',
+        )
+    ) {
+        return;
+    }
+
+    router.delete(`/karya/${props.artwork.id}`);
 };
 </script>
 
@@ -127,6 +141,16 @@ const share = () => {
                                 @click="share"
                             >
                                 <Share2 class="size-4" />
+                            </button>
+                            <button
+                                v-if="canManage"
+                                type="button"
+                                class="flex size-10 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 hover:bg-red-100"
+                                aria-label="Hapus karya"
+                                title="Hapus karya"
+                                @click="destroy"
+                            >
+                                <Trash2 class="size-4" />
                             </button>
                         </div>
                     </div>

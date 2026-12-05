@@ -6,9 +6,9 @@ use App\Models\Artwork;
 use App\Models\Category;
 use App\Models\Like;
 use App\Models\Notification;
-use App\Models\Project;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -170,5 +170,23 @@ class ArtworkController extends Controller
         }
 
         return back()->with('success', 'Komentar berhasil ditambahkan.');
+    }
+
+    public function destroy(Request $request, Artwork $artwork): RedirectResponse
+    {
+        if ($artwork->user_id !== $request->user()->id) {
+            abort(403);
+        }
+
+        $imagePath = $artwork->getRawOriginal('image');
+        if (is_string($imagePath) && $imagePath !== '' && ! filter_var($imagePath, FILTER_VALIDATE_URL)) {
+            Storage::disk('public')->delete($imagePath);
+        }
+
+        $artwork->comments()->delete();
+        $artwork->likes()->delete();
+        $artwork->delete();
+
+        return redirect()->route('artworks.index')->with('success', 'Karya berhasil dihapus.');
     }
 }

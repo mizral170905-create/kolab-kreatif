@@ -3,12 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
-use App\Models\Comment;
 use App\Models\Notification;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -256,6 +256,13 @@ class ProjectController extends Controller
             abort(403);
         }
 
+        $coverPath = $project->getRawOriginal('cover_image');
+        if (is_string($coverPath) && $coverPath !== '' && ! filter_var($coverPath, FILTER_VALIDATE_URL)) {
+            Storage::disk('public')->delete($coverPath);
+        }
+
+        $project->comments()->delete();
+        $project->members()->delete();
         $project->delete();
 
         return redirect()->route('projects.index')->with('success', 'Proyek berhasil dihapus.');
